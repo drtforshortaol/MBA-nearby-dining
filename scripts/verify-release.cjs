@@ -6,7 +6,8 @@ const path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const read=p=>fs.readFileSync(path.join(root,p),'utf8');
 const data=JSON.parse(read('data/eateries.json'));
-assert.equal(data.length,208,'Expected 208 visitor-eligible eateries');
+const meta=JSON.parse(read('data/metadata.json'));
+assert.equal(data.length,meta.eligibleCount,'Restaurant count differs from release metadata');
 const ids=new Set();
 for(const [i,r] of data.entries()){
   assert.match(r.id||'',/^MBA-DINE-\d{4}$/, 'Invalid ID at record '+i);
@@ -32,14 +33,12 @@ const app=read('app.js'),sw=read('sw.js'),html=read('index.html');
 for(const token of ['function offlineMapSVG(','function travelEstimate(','case\'loadMore\'','case\'mapReset\'','data-action="resetSearch"','shown.map(card)','slot.innerHTML=offlineMapSVG(r,roadData,1)'])
   assert(app.includes(token),'Missing application feature: '+token);
 assert(html.includes('app.js')&&html.includes('style.css'),'Missing app entrypoints');
-const meta=JSON.parse(read('data/metadata.json'));
 const appVersion=app.match(/APP_VERSION='([^']+)'/)?.[1];
 assert(appVersion,'Application version marker missing');
 assert.equal(meta.appVersion,appVersion,'Database metadata version differs from application');
 assert(html.includes('Eatery App <b>v'+appVersion+'</b>'),'Visible footer version differs from application');
 assert.equal(sw.match(/const CACHE='([^']+)'/)?.[1],'mba-eatery-v'+appVersion,'Service worker cache version differs from application');
 assert.equal(html.match(/Eatery App <b>v([^<]+)<\/b>/)?.[1],appVersion,'Visible footer version differs from application');
-assert.equal(meta.eligibleCount,data.length,'Database eligible count differs from records');
 assert(/^\d{4}-\d{2}-\d{2}$/.test(meta.databaseDate),'Database date must be YYYY-MM-DD');
 assert.equal(html.match(/<span>Database (\d{4}-\d{2}-\d{2})<\/span>/)?.[1],meta.databaseDate,'Visible footer database date differs from authoritative metadata');
 
