@@ -3,6 +3,7 @@
 const {chromium}=require('playwright');
 const {spawn}=require('node:child_process');
 const assert=require('node:assert/strict');
+const verifyShareBasket=require('./share-basket-smoke.cjs');
 const port=8765;
 const server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1'],{stdio:'ignore'});
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
@@ -43,5 +44,6 @@ let browser;
     await offlineMap.locator('svg.realStreetMap').waitFor({timeout:15000});
     assert.deepEqual(errors,[],'No unhandled browser exceptions');
     console.log('PASS: mobile search, pagination, offline map zoom/reset, offline reload');
+    await verifyShareBasket(browser, 'http://127.0.0.1:'+port+'/');
   }finally{if(browser)await browser.close();server.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
